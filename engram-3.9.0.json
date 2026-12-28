@@ -1,0 +1,8 @@
+{
+  "engram_3.9.0_darwin_amd64.tar.gz": "ac3e29c2f44c7d3304b4cad306ec41876373b3cd2298941fc1cb9b7b82a18e2d",
+  "engram_3.9.0_darwin_arm64.tar.gz": "15a48f57596e7b31d409c7e0f4a73e442ee88eee18bb8b16eae26a5c6dd15ee0",
+  "engram_3.9.0_linux_amd64.tar.gz": "aaea383d0c99e7c134718c79326c748891672d1387b6e42c1e429ed00aa3eb98",
+  "engram_3.9.0_linux_arm64.tar.gz": "dd22b881e94f06285081b69ee9ea4d9f3a4655d23353b3879de614cbf1b2c68a",
+  "engram_3.9.0_windows_amd64.zip": "0501c0cb652da3db99ce29ca4064651641e1b8e58473f7aaab95bdf1bcad9765",
+  "engram_3.9.0_windows_arm64.zip": "71b8eaa68209bb8023eb363833645e6a8acd1bbde0571f77971cffd2d151af2d"
+}
