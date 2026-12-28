@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import plugin, { parse } from "../plugin/index.js"
-import { clean, memory } from "../plugin/memory.js"
+import { clean, memory, rank } from "../plugin/memory.js"
 
 async function host(t, preset={}) {
   const hooks={}, commands={}, tools={...preset}, notices=[], interrupted=[], data=new Map(), info={}
@@ -154,4 +154,27 @@ test("token budget wins over a continuation",async t=>{
   h.info.tokens={input:108000,output:2000,reasoning:1000,cache:{read:10000,write:0}}
   await h.idle()
   assert.equal(h.notices.length,0)
+})
+
+test("common words alone do not recall a note",()=>{
+  const notes=[{text:"Run the linter for this repo",time:1}]
+  assert.deepEqual(rank(notes,"fix the build for this"),[])
+  assert.equal(rank(notes,"why does the linter fail").length,1)
+})
+test("secret filter catches key formats without rejecting ordinary words",()=>{
+  for (const text of ["task-scheduler-service needs a rebuild","check risk-assessment-module first"])
+    assert.equal(clean(text),text)
+  const fake = [["sk","a1b2c3d4e5f6g7"],["AKIA","ABCDEFGHIJKLMNOP"],["AIza","x".repeat(35)],["xoxb","12345"],["eyJhbGciOiJ9.","eyJzdWIiOiIxIn0"]]
+  for (const [a,b] of fake) assert.equal(clean("use "+a+(a==="sk"||a==="xoxb"?"-":"")+b),"",a)
+  assert.equal(clean('{"password": "x"}'),"")
+})
+test("skill frontmatter is stripped from the guides",async t=>{
+  const h=await host(t)
+  await h.start()
+  const system=(await h.event()).system[0].text
+  assert(!/^(name|description):/m.test(system))
+  assert.match(system,/call finish_task with the blocker/)
+})
+test("-- ends flag parsing even before a newline",()=>{
+  assert.equal(parse("/persist --steps=3 --\n--check the flag").task,"--check the flag")
 })

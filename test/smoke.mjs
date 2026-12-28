@@ -59,8 +59,11 @@ async function run(task, responses, count) {
   calls.length = 0
   times.length = 0
   plan = [...responses]
-  const {stdout} = await exec(bin, ["run","--standalone","-m",router?"echo/anthropic/claude-sonnet-4.6":"echo/fake","--title","Smoke","--format","json",task],
+  const pending = exec(bin, ["run","--standalone","-m",router?"echo/anthropic/claude-sonnet-4.6":"echo/fake","--title","Smoke","--format","json",task],
     {env,cwd:dir,timeout:25000,maxBuffer:1024*1024*4})
+  // `opencode run` reads piped stdin, so an open pipe hangs it.
+  pending.child.stdin.end()
+  const {stdout} = await pending
   if (process.env.VERBOSE) console.log(task,stdout.slice(-2800), calls.map(c=>c.messages.at(-1)))
   assert.equal(calls.length,count,task+": unexpected inference count")
   console.log("PASS",task,"("+count+" model calls)")
@@ -70,7 +73,8 @@ try {
   const args = [installer,dir]
   if (process.env.TEST_ENGRAM) args.push("--engram="+process.env.TEST_ENGRAM)
   await exec(process.execPath,args,{env,cwd:dir})
-  const done = ["finish_task",{outcome:"done",evidence:"Verified mock build.",lesson:"For cactus builds verify the archive before launching."}]
+  const done = ["finish_task",{outcome:"done",evidence:"Verified mock build.",// Quotes and backslashes once pushed stored notes past Engram's preview limit.
+    lesson:("For cactus builds verify the archive before launching. " + 'Check "C:\\kit". '.repeat(11)).trim()}]
   await run("ordinary chat",[],1)
   assert(!tool(0,"finish_task") && !tool(0,"wait_for_event"))
   await run("/persist cactus archive",["early stop",done,"done"],3)
@@ -93,15 +97,13 @@ try {
   assert.match(JSON.stringify(calls[1].messages),/Time elapsed/)
   await run("/persist --tokens=120 cap after tool",[["wait_for_event",{seconds:1}],"done"],2)
   assert(!tool(1,"finish_task") && !tool(1,"shell"))
-  if (process.platform !== "win32") {
-    const shell = ["shell",{command:"sleep 2",background:true}]
-    await run("/persist background event",[shell,["wait_for_event",{}],done,"done"],4)
-    const result = calls[2].messages.filter(m => m.role === "tool").at(-1).content
-    assert.match(result,/Shell .*exit code 0/)
-    assert(times[2]-times[0]>=1900)
-    assert(!JSON.stringify(calls[2].messages).includes("Task open."))
-    console.log("No model requests during wait. Gap in ms",Math.round(times[2]-times[1]))
-  }
+  const shell = ["shell",{command:'node -e "setTimeout(()=>{},2000)"',background:true}]
+  await run("/persist background event",[shell,["wait_for_event",{}],done,"done"],4)
+  const result = calls[2].messages.filter(m => m.role === "tool").at(-1).content
+  assert.match(result,/Shell .*exit code 0/)
+  assert(times[2]-times[0]>=1900)
+  assert(!JSON.stringify(calls[2].messages).includes("Task open."))
+  console.log("No model requests during wait. Gap in ms",Math.round(times[2]-times[1]))
   console.log("All OpenCode integration checks passed.")
 } finally {
   server.close()

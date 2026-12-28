@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { memory } from "./memory.js"
 const read = name => readFileSync(new URL(name, import.meta.url), "utf8")
 const guides = ["persist-heal", "persist-learn"].map(name =>
-  read("./skills/" + name + "/SKILL.md").split("---\n").at(-1).trim()).join("\n")
+  read("./skills/" + name + "/SKILL.md").split(/^---\r?$/m).at(-1).trim()).join("\n")
 const settings = JSON.parse(read("./settings.json"))
 const defaults = { steps: 24, minutes: 15, tokens: 120000 }
 const max = { steps: 120, minutes: 120, tokens: 2000000 }
@@ -16,7 +16,7 @@ export function parse(text) {
   const limits = { ...defaults }
   let task = text.trim().replace(pattern, "").trim()
   while (task.startsWith("--")) {
-    if (task.startsWith("-- ")) { task = task.slice(3).trim(); break }
+    if (/^--\s/.test(task)) { task = task.slice(2).trim(); break }
     const arg = task.match(/^--(minutes|tokens|steps)=(\d+)(?:\s+|$)/)
     if (!arg || +arg[2] > max[arg[1]] || +arg[2] < (arg[1] === "steps" ? 2 : 1))
       throw new Error("Use /persist [--minutes=1..120] [--steps=2..120] [--tokens=1..2000000] task")

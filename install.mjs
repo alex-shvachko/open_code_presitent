@@ -19,6 +19,10 @@ function safeDir(path) {
   else mkdirSync(path)
 }
 
+// Windows searches the current folder and PATH first, where a different curl or tar may sit.
+const system = name => process.platform === "win32"
+  ? join(process.env.SystemRoot || "C:\\Windows", "System32", name + ".exe") : name
+
 function getEngram() {
   const platform = ({darwin:"darwin",linux:"linux",win32:"windows"})[process.platform]
   const arch = ({x64:"amd64",arm64:"arm64"})[process.arch]
@@ -32,9 +36,9 @@ function getEngram() {
     const archive = join(temp,file)
     const url = "https://github.com/Gentleman-Programming/engram/releases/download/v3.9.0/"+file
     console.log("Downloading and checking "+file)
-    execFileSync(win?"curl.exe":"curl",["-q","-fsSL","--proto","=https","--max-time","100","-o",archive,url],{stdio:"inherit"})
+    execFileSync(system("curl"),["-q","-fsSL","--proto","=https","--max-time","100","-o",archive,url],{stdio:"inherit"})
     assert(sha(readFileSync(archive)) === expected, "Engram checksum failed.")
-    execFileSync(win?"tar.exe":"tar",["-xf",archive,"-C",temp,name],{stdio:"inherit"})
+    execFileSync(system("tar"),["-xf",archive,"-C",temp,name],{stdio:"inherit"})
     const src = join(temp,name)
     assert(lstatSync(src).isFile(), "Expected an Engram binary.")
     const dir = join(homedir(),".opencode-persist-kit")
@@ -110,6 +114,8 @@ function run() {
       copyFileSync(join(base,"plugin",path),dst)
     }
     writeFileSync(join(stage,"settings.json"),JSON.stringify({engram})+"\n")
+    // Machine-specific settings stay out of the project's source control.
+    writeFileSync(join(stage,".gitignore"),"*\n")
     const next = files(stage)
     if (existing && JSON.stringify(existing)===JSON.stringify(next)) return console.log("Already up to date.")
     writeFileSync(join(stage,".persist-install.json"),JSON.stringify({id:"persist-kit",files:next})+"\n")

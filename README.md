@@ -1,8 +1,8 @@
-# Persist Kit 1.1 for OpenCode 2.6.7
+# Persist Kit 1.2 for OpenCode 2.6.7
 
 Run a task until the agent reports a result or blocker, within a fixed budget. The plugin uses the selected model, the current session and OpenCode's own tool loop. It makes no reviewer calls and changes no provider settings.
 
-## Upgrade from 1.0
+## Upgrade from 1.0 or 1.1
 
 Close OpenCode, extract the new archive and run this from the extracted directory.
 
@@ -26,7 +26,7 @@ On Windows, a path such as `"C:\work\my-project"` works. On a Mac, you can drag 
 /persist --minutes=10 --steps=16 Run the existing smoke tests, investigate failures, rerun the affected checks and report evidence. Do not edit product code.
 ```
 
-The installer copies only the plugin into `.opencode/plugins/persist-kit/`. It leaves OpenCode config, credentials, project rules and unrelated plugins alone. Keep this machine-specific directory out of source control. OpenCode discovers it from the project. No npm install is needed.
+The installer copies only the plugin into `.opencode/plugins/persist-kit/`. It leaves OpenCode config, credentials, project rules and unrelated plugins alone. The directory is machine-specific, so it carries its own `.gitignore` to stay out of source control. OpenCode discovers it from the project. No npm install is needed.
 
 ### Pick one memory store
 
@@ -81,19 +81,28 @@ Restart OpenCode. The installer refuses to remove a plugin with local edits. Sav
 ## Verification
 
 ```sh
-node --test test/plugin.test.mjs
+node --test test/plugin.test.mjs test/install.test.mjs
 node test/smoke.mjs
 ```
 
-The first command covers cancellation, deadline, concurrent idle signals, project isolation, blocked results and conflicts. The second launches a real OpenCode CLI against a local scripted HTTP endpoint in a temporary project with isolated home directories. It exercises five consecutive early stops before completion, cross-session recall, tool visibility, budget boundaries, timers and, on Unix, a real background sleep with a check for zero intervening model requests. Set `OPENCODE_BIN` to the absolute CLI path if needed.
+The first command covers cancellation, deadline, concurrent idle signals, project isolation, note recall, the secret filter, conflicts and the offline installer lifecycle. The second launches a real OpenCode CLI against a local scripted HTTP endpoint in a temporary project with isolated home directories. It exercises five consecutive early stops before completion, cross-session recall, tool visibility, budget boundaries, timers and a real background sleep with a check for zero intervening model requests. Set `OPENCODE_BIN` to the absolute CLI path if needed. On Windows this must be `opencode.exe`, not the npm `.cmd` shim.
 
-For an additional OpenRouter adapter check with a local Engram binary on macOS or Linux, use the following command.
+For an additional OpenRouter adapter check with a local Engram binary, use the following command.
 
 ```sh
 TEST_ROUTER=1 TEST_ENGRAM=/absolute/path/to/engram node test/smoke.mjs
 ```
 
-Tested on Linux x64 with OpenCode v2.6.7, Node 24 and Engram 3.9.0. Both the OpenAI-compatible and OpenRouter adapters ran with simulated model responses. Live provider authentication, model behavior, macOS and Windows execution remain untested.
+Tested with OpenCode v2.6.7 and Engram 3.9.0 on Linux x64 (Node 24) and Windows 11 x64 (Node 22). Both the OpenAI-compatible and OpenRouter adapters ran with simulated model responses. Live provider authentication, model behavior and macOS execution remain untested.
+
+## Changes in 1.2
+
+- Engram: lessons containing quotes or backslashes were saved but never recalled.
+- Windows: `--engram` failed when another `tar` came first on PATH, and could run a `curl` or `tar` from the current folder.
+- A CRLF checkout leaked skill frontmatter into the prompt.
+- Common words such as "the" no longer count as a note match.
+- The secret filter covers more key formats and no longer rejects words such as `task-scheduler-service`.
+- The smoke test no longer hangs on Windows and runs the background-shell check there.
 
 ## Sources
 
