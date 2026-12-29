@@ -93,7 +93,7 @@ For an additional OpenRouter adapter check with a local Engram binary, use the f
 TEST_ROUTER=1 TEST_ENGRAM=/absolute/path/to/engram node test/smoke.mjs
 ```
 
-Tested with OpenCode v2.6.7 and Engram 3.9.0 on Linux x64 (Node 24) and Windows 11 x64 (Node 22). Both the OpenAI-compatible and OpenRouter adapters ran with simulated model responses. Live provider authentication, model behavior and macOS execution remain untested.
+Version 1.2 was tested with OpenCode v2.6.7 and Engram 3.9.0 on Windows 11 x64 (Node 22). Version 1.1 was reported tested on Linux x64 (Node 24); 1.2 has not been run there. Both the OpenAI-compatible and OpenRouter adapters ran with simulated model responses. Live provider authentication, model behavior and macOS execution remain untested.
 
 ## Changes in 1.2
 
